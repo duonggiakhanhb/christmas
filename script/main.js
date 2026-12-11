@@ -1,93 +1,96 @@
 // Import the data to customize and insert them into page
 const fetchData = () => {
-  var jsonPath = "customize_data/customize.json";
-  // Get the URLSearchParams object from the current URL
-  const urlParams = new URLSearchParams(window.location.search);
-  // Get the value of the 'name' parameter
-  const nameParam = urlParams.get("name");
-  // If nameParam not null
-  if (nameParam){
-    jsonPath = `customize_data/${nameParam}.json`
-  }
-
-  var dataArr = [];
-  fetch(jsonPath)
-    .then((data) => data.json())
-    .then((data) => {
+  // ?name=X loads customize_data/X.json, else the public default
+  const name = new URLSearchParams(location.search).get("name");
+  fetch(`customize_data/${name || "customize"}.json`)
+    .then(data => data.json())
+    .then(data => {
       dataArr = Object.keys(data);
-      dataArr.map((customData) => {
+      dataArr.map(customData => {
         if (data[customData] !== "") {
           if (customData === "imagePath") {
             document
               .querySelector(`[data-node-name*="${customData}"]`)
               .setAttribute("src", data[customData]);
           } else {
-            document.querySelector(
-              `[data-node-name*="${customData}"]`
-            ).innerText = data[customData];
+            document.querySelector(`[data-node-name*="${customData}"]`).innerText = data[customData];
           }
         }
 
         // Check if the iteration is over
         // Run amimation if so
-        if (dataArr.length === dataArr.indexOf(customData) + 1) {
+        if ( dataArr.length === dataArr.indexOf(customData) + 1 ) {
           animationTimeline();
-        }
+        } 
       });
     });
 };
 
 // Animation Timeline
 const animationTimeline = () => {
+  // long wish texts: shrink the photo scene until photo + text fit the screen height
+  const six = document.querySelector(".container div.six");
+  const fit = window.innerHeight / six.scrollHeight;
+  if (fit < 1) six.style.setProperty("--w", `calc(min(92vw, 76vh) * ${(fit * 0.95).toFixed(3)})`);
   // Spit chars that needs to be animated individually
-  const hbd = document.getElementsByClassName("wish-hbd")[0];
-  
-  let text1Chars = '';
-  let text2Words = '';
-  let _text = hbd.innerHTML.split("/")
-  console.log(_text);
-  text1Chars = _text[0]
-  .split("")
-  .map((char) => {
-    return `<span>${char}</span>`;
-  })
-  .join("");
-  if (_text.length == 2){
-    text2Words = _text[1]
-    .split(" ")
-    .map((word) => {
-      return `<span>${word}</span>`;
-    })
-    .join("");
-    console.log('text2Words');
-  }
-  hbd.innerHTML = text1Chars + text2Words;
-  console.log(hbd);
-  text1Chars = '';
-  text2Words = '';
-  _text = '';
-  
   const textBoxChars = document.getElementsByClassName("hbd-chatbox")[0];
-  _text = textBoxChars.innerHTML.split("/");
-  console.log(_text);
-  text1Chars = _text[0]
-   .split("")
-   .map((char) => {
-     return `<span>${char}</span>`;
-   })
-   .join("")
+  const hbd = document.getElementsByClassName("wish-hbd")[0];
 
-   if (_text.length == 2){
-    text2Words = _text[1]
-   .split(" ")
-   .map((word) => {
-      return `<span>${word}</span>`;
-    })
-  .join("")
+  // letters mark an emoji part with "/" (e.g. "Love you/❤️ !"); Array.from keeps emoji whole, so just drop it
+  textBoxChars.innerHTML = `<span>${Array.from(textBoxChars.innerHTML.replace(/\s*\/\s*/, " "))
+    .join("</span><span>")}</span`;
+
+  hbd.innerHTML = `<span>${Array.from(hbd.innerHTML.replace(/\s*\/\s*/, " "))
+    .join("</span><span>")}</span`;
+
+  // Christmas trees as a forest: TREE_COUNT random trees released one at a time,
+  // evenly every PERIOD / TREE_COUNT seconds, so no band of trees bunches up.
+  // Column step 3 (coprime with COLS) puts each next tree far from the last one.
+  // Depth: small trees sit behind, fainter and slower (parallax).
+  const TREE_COUNT = 42;
+  const COLS = 7;
+  const PERIOD = 12; // every tree restarts on this beat when looping, so the spread stays even
+  const baloons = document.querySelector(".baloons");
+  for (let i = 0; i < TREE_COUNT; i++) {
+    const img = document.createElement("img");
+    const col = (i * 3) % COLS;
+    const depth = 0.6 + Math.random() * 0.45; // 0.6 far .. 1.05 near
+    img.src = `img/tree${Math.floor(Math.random() * 11) + 1}.svg`;
+    img.alt = "";
+    img.style.left = `${(col / (COLS - 1)) * 90 - 3 + (Math.random() * 10 - 5)}%`;
+    img.style.width = `calc(clamp(90px, 14vw, 180px) * ${depth.toFixed(2)})`;
+    img.style.opacity = (0.5 + (depth - 0.6) * 1.1).toFixed(2);
+    img.style.zIndex = Math.round(depth * 100);
+    img.dataset.dur = (6 + (1.05 - depth) * 10).toFixed(2); // near 6s, far 10.5s, always < PERIOD
+    img.dataset.delay = ((i * PERIOD) / TREE_COUNT).toFixed(2);
+    baloons.appendChild(img);
   }
-  textBoxChars.innerHTML = text1Chars + text2Words;
-  console.log(textBoxChars);
-      
+  // park trees below the screen until floatTrees runs, else they show on the first scenes
+  TweenMax.set(".baloons img", { y: window.innerHeight + 20 });
+  const floatTrees = (repeat = 0) =>
+    document.querySelectorAll(".baloons img").forEach(img =>
+      TweenMax.fromTo(
+        img,
+        +img.dataset.dur,
+        { y: window.innerHeight + 20 },
+        {
+          y: -400,
+          ease: Linear.easeNone,
+          repeat,
+          repeatDelay: PERIOD - img.dataset.dur,
+          delay: +img.dataset.delay
+        }
+      )
+    );
+
+  // Debug: open page with ?trees to show only the tree scene, looping
+  if (new URLSearchParams(location.search).has("trees")) {
+    document.querySelectorAll(".container > div:not(.seven)").forEach(el => (el.style.display = "none"));
+    document.querySelector(".container").style.visibility = "visible";
+    floatTrees(-1);
+    return;
+  }
+
   const ideaTextTrans = {
     opacity: 0,
     y: -20,
@@ -245,19 +248,8 @@ const animationTimeline = () => {
       0.2,
       "+=1"
     )
-    .staggerFromTo(
-      ".baloons img",
-      2.5,
-      {
-        opacity: 0.9,
-        y: 1400
-      },
-      {
-        opacity: 1,
-        y: -1000
-      },
-      0.2
-    )
+    // trees run outside tl so their long slow float doesn't delay the photo scene
+    .call(floatTrees)
     .from(
       ".adam-dp",
       0.5,
@@ -268,14 +260,15 @@ const animationTimeline = () => {
         y: -25,
         rotationZ: -45
       },
-      "-=2"
+      "+=5"
     )
-    .from(".hat", 0.5, {
-      x: -100,
-      y: 350,
-      rotation: -180,
-      opacity: 0
-    })
+    .fromTo(
+      ".hat",
+      0.9,
+      // shuriken throw: starts below the screen bottom, spins 6 turns flying straight up, sticks on the head
+      { x: 0, y: window.innerHeight, rotation: -2180, scaleX: -1, opacity: 1 },
+      { x: 0, y: 0, rotation: -20, scaleX: -1, opacity: 1, ease: Power2.easeOut }
+    )
     .staggerFrom(
       ".wish-hbd span",
       0.7,
@@ -299,7 +292,7 @@ const animationTimeline = () => {
       {
         scale: 1,
         rotationY: 0,
-        color: "#ff69b4",
+        color: "#c0392b",
         ease: Expo.easeOut
       },
       0.1,
@@ -342,6 +335,8 @@ const animationTimeline = () => {
       "+=1"
     );
 
+  // Debug: open page with ?end to jump to the final photo scene and pause
+  if (new URLSearchParams(location.search).has("end")) tl.seek("party+=1.5").pause();
   // tl.seek("currentStep");
   // tl.timeScale(2);
 
@@ -352,4 +347,21 @@ const animationTimeline = () => {
   });
 };
 
-// Run fetch and animation in sequence
+// Falling snow behind every scene, for the whole show
+const snow = document.createElement("div");
+snow.className = "snow";
+snow.setAttribute("aria-hidden", "true");
+for (let i = 0; i < 30; i++) {
+  const flake = document.createElement("span");
+  flake.textContent = "❄";
+  flake.style.left = `${Math.random() * 100}%`;
+  flake.style.fontSize = `${0.8 + Math.random() * 1}rem`;
+  flake.style.opacity = (0.5 + Math.random() * 0.5).toFixed(2);
+  flake.style.animationDuration = `${8 + Math.random() * 8}s`;
+  flake.style.animationDelay = `${-Math.random() * 16}s`; // already mid-fall on load
+  flake.style.setProperty("--drift", `${Math.random() * 120 - 60}px`);
+  snow.appendChild(flake);
+}
+document.body.appendChild(snow);
+
+// script/sound.js starts the show: the play button click runs fetchData() with the music

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="1890" height="1417">
+  <!-- generic photo-scene card for the public home page; big tree top sits where the hat lands -->
+  <rect width="400" height="300" rx="14" fill="#f7efe2"/>
+  <g fill="#e8dcc6">
+    <circle cx="210" cy="30" r="3"/><circle cx="350" cy="45" r="2.5"/><circle cx="250" cy="70" r="2"/>
+    <circle cx="380" cy="110" r="3"/><circle cx="190" cy="120" r="2"/><circle cx="30" cy="40" r="2.5"/>
+  </g>
+  <!-- big tree, raised so the hat sits on its top -->
+  <g transform="translate(0,-14)">
+  <rect x="90" y="232" width="20" height="54" rx="3" fill="#8a5a3c"/>
+  <polygon points="100,28 45,128 155,128" fill="#5f8f6f"/>
+  <polygon points="100,70 32,182 168,182" fill="#5f8f6f"/>
+  <polygon points="100,118 20,240 180,240" fill="#4f7d60"/>
+  <g fill="none" stroke="#f3e3c3" stroke-width="3" stroke-linecap="round">
+    <path d="M68 110 Q100 125 132 108"/><path d="M52 165 Q100 185 150 162"/><path d="M38 222 Q100 245 164 220"/>
+  </g>
+  <g fill="#e2725b">
+    <circle cx="82" cy="140" r="5"/><circle cx="120" cy="150" r="5"/><circle cx="70" cy="200" r="5"/>
+    <circle cx="132" cy="205" r="5"/><circle cx="100" cy="95" r="4"/>
+  </g>
+  </g>
+  <!-- small trees -->
+  <g fill="#9bb07a">
+    <polygon points="250,200 222,272 278,272"/><polygon points="370,190 340,272 400,272"/>
+  </g>
+  <polygon points="312,215 290,272 334,272" fill="#e9a99b"/>
+  <rect x="0" y="270" width="400" height="30" fill="#efe3cc"/>
+  <text x="290" y="120" text-anchor="middle" font-family="Georgia, serif" font-size="38" font-style="italic" fill="#c0392b">Merry</text>
+  <text x="290" y="165" text-anchor="middle" font-family="Georgia, serif" font-size="38" font-weight="bold" fill="#c0392b">Christmas</text>
+</svg>
